@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stickman Video: Back to School After a Long Holiday</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    /* Custom scrollbar for scene list */
+    .scene-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .scene-scroll::-webkit-scrollbar-track {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    .scene-scroll::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6">
+
+  <!-- Main Player Container -->
+  <div class="w-full max-w-4xl bg-slate-800 rounded-3xl shadow-2xl border border-slate-700 overflow-hidden flex flex-col">
+
+    <!-- Header -->
+    <div class="px-5 py-4 bg-slate-900/80 border-b border-slate-700 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="font-display text-xl sm:text-2xl font-bold text-white tracking-wide flex items-center gap-2">
+          <span>🎬</span> Back to School After a Long Holiday
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400">Starring Ben • Animated Stickman Short</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="sceneBadge" class="px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-semibold">
+          Scene 1 / 8
+        </span>
+      </div>
+    </div>
+
+    <!-- Canvas Video Viewport -->
+    <div class="relative w-full aspect-video bg-amber-50 overflow-hidden select-none" id="videoContainer">
+      <canvas id="stage" class="w-full h-full block"></canvas>
+
+      <!-- Caption Overlay -->
+      <div class="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 w-[92%] sm:w-auto max-w-2xl pointer-events-none">
+        <div id="captionBox" class="bg-slate-900/85 backdrop-blur-sm text-white px-5 py-2.5 sm:px-7 sm:py-3 rounded-2xl shadow-lg border border-white/10 text-center transition-all duration-300">
+          <p id="captionText" class="font-display text-base sm:text-xl font-medium tracking-wide">
+            “Ahh… holidays are the best…”
+          </p>
+        </div>
+      </div>
+
+      <!-- Click-to-play big overlay (shown initially) -->
+      <button id="startOverlay" class="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 transition-opacity duration-300 cursor-pointer group">
+        <div class="w-20 h-20 rounded-full bg-indigo-600 group-hover:bg-indigo-500 text-white flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-all">
+          <svg class="w-9 h-9 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+        <span class="font-display text-white text-lg font-semibold drop-shadow">Play Video (with Sound)</span>
+      </button>
+    </div>
+
+    <!-- Controls & Timeline -->
+    <div class="p-4 sm:p-5 bg-slate-900/60 flex flex-col gap-4">
+      <!-- Progress Bar -->
+      <div class="flex items-center gap-3">
+        <span id="timeCurrent" class="text-xs font-mono text-slate-400 w-10 text-right">0:00</span>
+        <div id="progressBar" class="relative flex-1 h-3 bg-slate-700 rounded-full cursor-pointer overflow-hidden group">
+          <div id="progressFill" class="h-full bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 rounded-full w-0 transition-none"></div>
+        </div>
+        <span id="timeTotal" class="text-xs font-mono text-slate-400 w-10">0:32</span>
+      </div>
+
+      <!-- Buttons Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="btnPlayPause" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-semibold text-sm flex items-center gap-2 transition-all cursor-pointer">
+            <span id="playIcon">▶</span>
+            <span id="playLabel">Play</span>
+          </button>
+          <button id="btnPrev" class="p-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-white transition-all cursor-pointer" title="Previous Scene">
+            ⏮
+          </button>
+          <button id="btnNext" class="p-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-white transition-all cursor-pointer" title="Next Scene">
+            ⏭
+          </button>
+          <button id="btnRestart" class="p-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-white transition-all cursor-pointer" title="Restart">
+            ↻
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnSound" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium flex items-center gap-2 transition-all cursor-pointer">
+            <span id="soundIcon">🔊</span>
+            <span id="soundLabel">Sound On</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scene Selector Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto scene-scroll pb-1 pt-1" id="scenePills">
+        <!-- Generated via JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Scene definitions (each 4 seconds long = 32 seconds total)
+    const SCENES = [
+      { id: 0, title: "1. Last Day", duration: 4, caption: "“Ahh… holidays are the best…”", sfx: "none" },
+      { id: 1, title: "2. Realisation", duration: 4, caption: "“WAIT… SCHOOL?!”", sfx: "shock" },
+      { id: 2, title: "3. Alarm Struggle", duration: 4, caption: "“5 more minutes…”", sfx: "alarm" },
+      { id: 3, title: "4. Rushing", duration: 4, caption: "“I’m late!!”", sfx: "whoosh" },
+      { id: 4, title: "5. Heavy Bag", duration: 4, caption: "“Why is my bag so heavy…”", sfx: "none" },
+      { id: 5, title: "6. Friends", duration: 4, caption: "“Hey! Long time no see!”", sfx: "bell" },
+      { id: 6, title: "7. In Class", duration: 4, caption: "“Welcome back, class!”", sfx: "bell" },
+      { id: 7, title: "8. Ending", duration: 4, caption: "“Maybe school isn’t that bad…”", sfx: "chime" }
+    ];
+
+    const TOTAL_DURATION = SCENES.reduce((acc, s) => acc + s.duration, 0);
+
+    // State
+    let isPlaying = false;
+    let currentTime = 0; // seconds
+    let lastTimestamp = null;
+    let lastSceneIndex = -1;
+    let soundEnabled = true;
+    let audioReady = false;
+
+    // DOM Elements
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    const captionText = document.getElementById("captionText");
+    const sceneBadge = document.getElementById("sceneBadge");
+    const progressFill = document.getElementById("progressFill");
+    const progressBar = document.getElementById("progressBar");
+    const timeCurrent = document.getElementById("timeCurrent");
+    const timeTotal = document.getElementById("timeTotal");
+    const btnPlayPause = document.getElementById("btnPlayPause");
+    const playIcon = document.getElementById("playIcon");
+    const playLabel = document.getElementById("playLabel");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+    const btnRestart = document.getElementById("btnRestart");
+    const btnSound = document.getElementById("btnSound");
+    const soundIcon = document.getElementById("soundIcon");
+    const soundLabel = document.getElementById("soundLabel");
+    const startOverlay = document.getElementById("startOverlay");
+    const scenePillsContainer = document.getElementById("scenePills");
+
+    timeTotal.textContent = formatTime(TOTAL_DURATION);
+
+    // Build scene pills
+    const pillButtons = [];
+    SCENES.forEach((scene, idx) => {
+      const btn = document.createElement("button");
+      btn.textContent = scene.title;
+      btn.className = "px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer bg-slate-700/70 text-slate-300 hover:bg-slate-600";
+      btn.addEventListener("click", () => {
+        jumpToScene(idx);
+      });
+      scenePillsContainer.appendChild(btn);
+      pillButtons.push(btn);
+    });
+
+    // Resize canvas crisply
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render(currentTime);
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    // Format seconds as M:SS
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r.toString().padStart(2, "0")}`;
+    }
+
+    // Tone.js Sound Engine (No external URLs)
+    let bgLoop, synth, alarmSynth, bellSynth, noiseSynth;
+
+    async function initAudio() {
+      if (audioReady) return;
+      try {
+        await Tone.start();
+        synth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: "triangle" },
+          envelope: { attack: 0.02, decay: 0.1, sustain: 0.1, release: 0.3 },
+          volume: -18
+        }).toDestination();
+
+        alarmSynth = new Tone.Synth({
+          oscillator: { type: "square" },
+          envelope: { attack: 0.01, decay: 0.08, sustain: 0.2, release: 0.05 },
+          volume: -16
+        }).toDestination();
+
+        bellSynth = new Tone.MetalSynth({
+          frequency: 600,
+          envelope: { attack: 0.001, decay: 0.6, release: 0.2 },
+          harmonicity: 5.1,
+          modulationIndex: 16,
+          volume: -20
+        }).toDestination();
+
+        noiseSynth = new Tone.NoiseSynth({
+          noise: { type: "white" },
+          envelope: { attack: 0.05, decay: 0.35, sustain: 0 },
+          volume: -18
+        }).toDestination();
+
+        const melody = ["C4", "E4", "G4", "A4", "G4", "E4", "F4", "D4"];
+        let step = 0;
+        bgLoop = new Tone.Loop((time) => {
+          if (isPlaying && soundEnabled) {
+            synth.triggerAttackRelease(melody[step % melody.length], "8n", time);
+            step++;
+          }
+        }, "4n").start(0);
+
+        Tone.Transport.bpm.value = 110;
+        audioReady = true;
+      } catch (e) {
+        console.warn("Audio init skipped:", e);
+      }
+    }
+
+    function playSFX(type) {
+      if (!soundEnabled || !audioReady) return;
+      const now = Tone.now();
+      if (type === "shock") {
+        synth.triggerAttackRelease(["C5", "G5"], "16n", now);
+      } else if (type === "alarm") {
+        for (let i = 0; i < 4; i++) {
+          alarmSynth.triggerAttackRelease("A5", "16n", now + i * 0.18);
+        }
+      } else if (type === "whoosh") {
+        noiseSynth.triggerAttackRelease("4n", now);
+      } else if (type === "bell") {
+        bellSynth.triggerAttackRelease("8n", now);
+      } else if (type === "chime") {
+        synth.triggerAttackRelease(["C4", "E4", "G4", "C5"], "2n", now);
+      }
+    }
+
+    // Scene helpers
+    function getSceneInfo(t) {
+      const clamped = Math.min(Math.max(t, 0), TOTAL_DURATION - 0.001);
+      let acc = 0;
+      for (let i = 0; i < SCENES.length; i++) {
+        if (clamped < acc + SCENES[i].duration) {
+          return { index: i, scene: SCENES[i], localT: clamped - acc, progress: (clamped - acc) / SCENES[i].duration };
+        }
+        acc += SCENES[i].duration;
+      }
+      return { index: SCENES.length - 1, scene: SCENES[SCENES.length - 1], localT: 4, progress: 1 };
+    }
+
+    function updateUI(info) {
+      captionText.textContent = info.scene.caption;
+      sceneBadge.textContent = `Scene ${info.index + 1} / ${SCENES.length}`;
+      timeCurrent.textContent = formatTime(currentTime);
+      progressFill.style.width = `${(currentTime / TOTAL_DURATION) * 100}%`;
+
+      pillButtons.forEach((btn, idx) => {
+        if (idx === info.index) {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer bg-indigo-600 text-white shadow";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer bg-slate-700/70 text-slate-300 hover:bg-slate-600";
+        }
+      });
+
+      if (info.index !== lastSceneIndex) {
+        if (isPlaying) playSFX(info.scene.sfx);
+        lastSceneIndex = info.index;
+      }
+    }
+
+    // Controls
+    async function togglePlay() {
+      await initAudio();
+      startOverlay.style.opacity = "0";
+      startOverlay.style.pointerEvents = "none";
+
+      if (currentTime >= TOTAL_DURATION - 0.05) {
+        currentTime = 0;
+        lastSceneIndex = -1;
+      }
+      isPlaying = !isPlaying;
+      playIcon.textContent = isPlaying ? "⏸" : "▶";
+      playLabel.textContent = isPlaying ? "Pause" : "Play";
+
+      if (audioReady) {
+        if (isPlaying) Tone.Transport.start();
+        else Tone.Transport.pause();
+      }
+      lastTimestamp = null;
+    }
+
+    function jumpToScene(idx) {
+      const targetIdx = Math.max(0, Math.min(SCENES.length - 1, idx));
+      currentTime = targetIdx * 4 + 0.01;
+      lastSceneIndex = -1;
+      render(currentTime);
+    }
+
+    startOverlay.addEventListener("click", togglePlay);
+    btnPlayPause.addEventListener("click", togglePlay);
+    btnPrev.addEventListener("click", () => jumpToScene(getSceneInfo(currentTime).index - 1));
+    btnNext.addEventListener("click", () => jumpToScene(getSceneInfo(currentTime).index + 1));
+    btnRestart.addEventListener("click", () => {
+      currentTime = 0;
+      lastSceneIndex = -1;
+      if (!isPlaying) togglePlay();
+      else render(currentTime);
+    });
+
+    btnSound.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
+      soundLabel.textContent = soundEnabled ? "Sound On" : "Muted";
+    });
+
+    progressBar.addEventListener("click", (e) => {
+      const rect = progressBar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      currentTime = ratio * TOTAL_DURATION;
+      lastSceneIndex = -1;
+      render(currentTime);
+    });
+
+    // Main animation loop
+    function loop(ts) {
+      if (isPlaying) {
+        if (lastTimestamp === null) lastTimestamp = ts;
+        const dt = Math.min((ts - lastTimestamp) / 1000, 0.1);
+        lastTimestamp = ts;
+        currentTime += dt;
+
+        if (currentTime >= TOTAL_DURATION) {
+          currentTime = TOTAL_DURATION;
+          isPlaying = false;
+          playIcon.textContent = "▶";
+          playLabel.textContent = "Replay";
+          if (audioReady) Tone.Transport.pause();
+        }
+      }
+      render(currentTime);
+      requestAnimationFrame(loop);
+    }
+
+    // ---- Drawing Helpers ----
+    function drawStickman(x, y, scale, opts = {}) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      const {
+        color = "#1e293b",
+        face = "happy", // happy, sleepy, shocked, tired, cool
+        bodyTilt = 0,
+        leftArm = [-25, 25],
+        rightArm = [25, 25],
+        leftLeg = [-18, 45],
+        rightLeg = [18, 45],
+        messyHair = false,
+        backpack = false,
+        headBob = 0
+      } = opts;
+
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 6;
+
+      ctx.rotate(bodyTilt);
+
+      // Backpack
+      if (backpack) {
+        ctx.fillStyle = "#ef4444";
+        ctx.strokeStyle = "#7f1d1d";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(-34, -40, 26, 48, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 6;
+      }
+
+      // Legs
+      ctx.beginPath();
+      ctx.moveTo(0, 10);
+      ctx.lineTo(leftLeg[0], 10 + leftLeg[1]);
+      ctx.moveTo(0, 10);
+      ctx.lineTo(rightLeg[0], 10 + rightLeg[1]);
+      ctx.stroke();
+
+      // Torso
+      ctx.beginPath();
+      ctx.moveTo(0, -45);
+      ctx.lineTo(0, 10);
+      ctx.stroke();
+
+      // Arms
+      ctx.beginPath();
+      ctx.moveTo(0, -35);
+      ctx.lineTo(leftArm[0], -35 + leftArm[1]);
+      ctx.moveTo(0, -35);
+      ctx.lineTo(rightArm[0], -35 + rightArm[1]);
+      ctx.stroke();
+
+      // Head
+      ctx.save();
+      ctx.translate(0, -70 + headBob);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Messy hair
+      if (messyHair) {
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-18, -16); ctx.lineTo(-26, -32);
+        ctx.moveTo(-8, -22); ctx.lineTo(-10, -38);
+        ctx.moveTo(4, -22); ctx.lineTo(10, -36);
+        ctx.moveTo(16, -16); ctx.lineTo(28, -28);
+        ctx.stroke();
+      }
+
+      // Face expressions
+      ctx.lineWidth = 3;
+      if (face === "happy") {
+        ctx.beginPath(); ctx.arc(-8, -4, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(8, -4, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 4, 9, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+      } else if (face === "sleepy") {
+        ctx.beginPath();
+        ctx.moveTo(-12, -3); ctx.lineTo(-4, -3);
+        ctx.moveTo(4, -3); ctx.lineTo(12, -3);
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 8, 4, 0, Math.PI * 2); ctx.stroke();
+      } else if (face === "shocked") {
+        ctx.beginPath(); ctx.arc(-8, -5, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(8, -5, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, 9, 6, 8, 0, 0, Math.PI * 2); ctx.stroke();
+      } else if (face === "tired") {
+        ctx.beginPath();
+        ctx.moveTo(-12, -6); ctx.lineTo(-4, -2);
+        ctx.moveTo(12, -6); ctx.lineTo(4, -2);
+        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-6, 10); ctx.quadraticCurveTo(0, 4, 6, 10); ctx.stroke();
+      }
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function drawSun(x, y, r, t) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(t * 0.4);
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 8; i++) {
+        ctx.rotate(Math.PI / 4);
+        ctx.beginPath();
+        ctx.moveTo(0, -r - 8);
+        ctx.lineTo(0, -r - 22);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ---- Main Renderer ----
+    function render(t) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      const info = getSceneInfo(t);
+      updateUI(info);
+
+      // Normalize coordinate system to 800x450 virtual stage
+      ctx.save();
+      const scaleX = w / 800;
+      const scaleY = h / 450;
+      ctx.scale(scaleX, scaleY);
+
+      const p = info.progress;
+      const lt = info.localT;
+
+      // Clear
+      ctx.clearRect(0, 0, 800, 450);
+
+      switch (info.index) {
+        case 0: drawScene1(lt, p); break;
+        case 1: drawScene2(lt, p); break;
+        case 2: drawScene3(lt, p); break;
+        case 3: drawScene4(lt, p); break;
+        case 4: drawScene5(lt, p); break;
+        case 5: drawScene6(lt, p); break;
+        case 6: drawScene7(lt, p); break;
+        case 7: drawScene8(lt, p); break;
+      }
+
+      ctx.restore();
+    }
+
+    // Scene 1: Last Day of Holiday
+    function drawScene1(lt, p) {
+      // Warm bedroom wall
+      const grad = ctx.createLinearGradient(0, 0, 0, 450);
+      grad.addColorStop(0, "#fef3c7");
+      grad.addColorStop(1, "#fde68a");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 800, 450);
+
+      // Window & Sun
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillRect(540, 40, 190, 160);
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(540, 40, 190, 160);
+      drawSun(635, 110, 32, lt);
+
+      // Floor
+      ctx.fillStyle = "#d97706";
+      ctx.fillRect(0, 340, 800, 110);
+
+      // Bed
+      ctx.fillStyle = "#78350f";
+      ctx.fillRect(140, 260, 340, 95);
+      ctx.fillStyle = "#60a5fa";
+      ctx.beginPath();
+      ctx.roundRect(155, 240, 315, 55, 14);
+      ctx.fill();
+      // Pillow
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(160, 215, 85, 35, 14);
+      ctx.fill();
+
+      // Stickman Ben lying on bed holding phone
+      const blink = Math.sin(lt * 2.5) > 0.92;
+      drawStickman(280, 225, 1.0, {
+        bodyTilt: Math.PI / 2 - 0.15,
+        face: blink ? "sleepy" : "happy",
+        leftArm: [-20, -20],
+        rightArm: [15, -30],
+        leftLeg: [-10, 60],
+        rightLeg: [10, 58]
+      });
+
+      // Phone in hand
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(295, 155 + Math.sin(lt * 3) * 3, 18, 28);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(298, 159 + Math.sin(lt * 3) * 3, 12, 18);
+
+      // Floating chill Z/sparkles
+      ctx.font = "28px Fredoka";
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillText("✨", 360, 160 - (lt * 15 % 30));
+      ctx.fillText("☀️", 110, 100);
+    }
+
+    // Scene 2: Sudden Realisation
+    function drawScene2(lt, p) {
+      ctx.fillStyle = "#fee2e2";
+      ctx.fillRect(0, 0, 800, 450);
+
+      // Floor
+      ctx.fillStyle = "#fca5a5";
+      ctx.fillRect(0, 340, 800, 110);
+
+      // Calendar on wall
+      ctx.save();
+      ctx.translate(540, 140);
+      const shake = lt < 1.2 ? Math.sin(lt * 40) * 0.08 : 0;
+      ctx.rotate(shake);
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(-95, -75, 190, 150, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Calendar top red bar
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.roundRect(-95, -75, 190, 42, [16, 16, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 20px Fredoka";
+      ctx.textAlign = "center";
+      ctx.fillText("CALENDAR", 0, -47);
+
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "bold 24px Fredoka";
+      ctx.fillText("SCHOOL", 0, 12);
+      ctx.fillText("TOMORROW!", 0, 44);
+      ctx.restore();
+
+      // Stickman jumps up in shock
+      const jump = Math.abs(Math.sin(Math.min(lt * 3, Math.PI))) * 75;
+      drawStickman(250, 275 - jump, 1.15, {
+        face: "shocked",
+        messyHair: true,
+        leftArm: [-40, -35],
+        rightArm: [40, -35],
+        leftLeg: [-22, 42],
+        rightLeg: [22, 42]
+      });
+
+      // Exclamation marks
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "bold 64px Fredoka";
+      ctx.textAlign = "center";
+      if (lt > 0.2) {
+        ctx.fillText("!", 170, 110 + Math.sin(lt * 18) * 6);
+        ctx.fillText("!", 330, 110 + Math.cos(lt * 18) * 6);
+        ctx.fillText("😱", 250, 75);
+      }
+    }
+
+    // Scene 3: Morning Struggle
+    function drawScene3(lt, p) {
+      ctx.fillStyle = "#e0e7ff";
+      ctx.fillRect(0, 0, 800, 450);
+
+      // Floor
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(0, 340, 800, 110);
+
+      // Bed
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(150, 260, 330, 95);
+      ctx.fillStyle = "#818cf8";
+      ctx.beginPath();
+      ctx.roundRect(165, 240, 305, 55, 14);
+      ctx.fill();
+
+      // Stickman half-asleep reaching out
+      const armReach = Math.sin(lt * 4) > 0.3 ? 55 : 20;
+      drawStickman(260, 225, 1.0, {
+        bodyTilt: Math.PI / 2 - 0.1,
+        face: "sleepy",
+        messyHair: true,
+        rightArm: [armReach, -30],
+        leftArm: [-20, 15]
+      });
+
+      // Nightstand + ringing alarm clock
+      ctx.fillStyle = "#78350f";
+      ctx.fillRect(540, 270, 110, 85);
+
+      const ringShake = Math.sin(lt * 45) * 6;
+      ctx.save();
+      ctx.translate(595 + ringShake, 232);
+      ctx.font = "68px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⏰", 0, 22);
+      ctx.restore();
+
+      // Ring text
+      ctx.fillStyle = "#ef4444";
+      ctx.font = "bold 28px Fredoka";
+      ctx.textAlign = "center";
+      ctx.fillText("RING!! RING!!", 595, 155 + Math.sin(lt * 20) * 5);
+
+      // Zzz floating
+      ctx.fillStyle = "#4338ca";
+      ctx.font = "bold 30px Fredoka";
+      ctx.fillText("Zzz...", 210, 130 - (lt * 20 % 40));
+    }
+
+    // Scene 4: Rushing to Get Ready
+    function drawScene4(lt, p) {
+      ctx.fillStyle = "#fef9c3";
+      ctx.fillRect(0, 0, 800, 450);
+
+      // Speed lines
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 8; i++) {
+        const y = 60 + i * 48;
+        const x = ((800 - lt * 600 + i * 130) % 900);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 90, y);
+        ctx.stroke();
+      }
+
+      // Floor
+      ctx.fillStyle = "#d4d4d8";
+      ctx.fillRect(0, 340, 800, 110);
+
+      // Running Stickman across screen
+      const runX = -60 + p * 920;
+      const stride = Math.sin(lt * 22);
+      drawStickman(runX, 275, 1.05, {
+        bodyTilt: 0.35,
+        face: "shocked",
+        messyHair: true,
+        backpack: true,
+        leftArm: [-30 * stride, 20],
+        rightArm: [30 * stride, 20],
+        leftLeg: [-28 * stride, 42],
+        rightLeg: [28 * stride, 42]
+      });
+
+      // Flying items (book, shoe, toothbrush)
+      ctx.font = "44px sans-serif";
+      ctx.fillText("📘", (runX - 110), 170 + Math.sin(lt * 10) * 20);
+      ctx.fillText("👟", (runX - 190), 230 + Math.cos(lt * 12) * 25);
+      ctx.fillText("🪥", (runX + 55), 185 + Math.sin(lt * 15) * 10);
+    }
+
+    // Scene 5: On the Way to School
+    function drawScene5(lt, p) {
+      // Sky
+      const grad = ctx.createLinearGradient(0, 0, 0, 340);
+      grad.addColorStop(0, "#bae6fd");
+      grad.addColorStop(1, "#e0f2fe");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 800, 340);
+
+      drawSun(120, 90, 34, lt * 0.5);
+
+      // Sidewalk
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(0, 340, 800, 110);
+
+      // Slow heavy walk
+      const walkX = 160 + p * 360;
+      const step = Math.sin(lt * 4.5);
+      drawStickman(walkX, 282, 1.05, {
+        bodyTilt: 0.28,
+        face: "tired",
+        messyHair: true,
+        backpack: true,
+        leftLeg: [-14 * step, 42],
+        rightLeg: [14 * step, 42],
+        leftArm: [-10, 28],
+        rightArm: [12, 28],
+        headBob: Math.abs(step) * 5
+      });
+
+      // Sweat drops
+      ctx.font = "30px sans-serif";
+      ctx.fillText("💧", walkX + 25, 195 + (lt * 25 % 25));
+
+      // Heavy bag label
+      ctx.fillStyle = "#ef4444";
+      ctx.font = "bold 18px Fredoka";
+      ctx.textAlign = "center";
+      ctx.fillText("HEAVY!", walkX - 55, 225);
+
+      // School building ahead
+      ctx.fillStyle = "#f97316";
+      ctx.fillRect(630, 180, 150, 160);
+      ctx.fillStyle = "#7c2d12";
+      ctx.beginPath();
+      ctx.moveTo(615, 180);
+      ctx.lineTo(705, 120);
+      ctx.lineTo(795, 180);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 18px Fredoka";
+      ctx.fillText("SCHOOL", 705, 225);
+    }
+
+    // Scene 6: Meeting Friends
+    function drawScene6(lt, p) {
+      ctx.fillStyle = "#dcfce7";
+      ctx.fillRect(0, 0, 800, 450);
+
+      // Ground
+      ctx.fillStyle = "#86efac";
+      ctx.fillRect(0, 340, 800, 110);
+
+      const wave = Math.sin(lt * 10) * 18;
+      const jump = Math.abs(Math.sin(lt * 5)) * 18;
+
+      // Ben
+      drawStickman(250, 275 - jump, 1.05, {
+        face: "happy",
+        backpack: true,
+        rightArm: [38, -28 + wave],
+        leftArm: [-25, 20]
+      });
+
+      // Friend 1
+      drawStickman(440, 275 - Math.abs(Math.sin(lt * 5 + 1)) * 14, 1.05, {
+        color: "#0369a1",
+        face: "happy",
+        leftArm: [-38, -28 - wave],
+        rightArm: [25, 20]
+      });
+
+      // Friend 2
+      drawStickman(590, 275, 1.0, {
+        color: "#7e22ce",
+        face: "happy",
+        leftArm: [-30, -20 + wave],
+        rightArm: [30, -20 - wave]
+      });
+
+      // Speech / joy emojis
+      ctx.font = "36px sans-serif";
+      ctx.fillText("👋", 335, 165);
+      ctx.fillText("🎉", 515, 130);
+    }
+
+    // Scene 7: In Class
+    function drawScene7(lt, p) {
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fillRect(0, 0, 800, 450);
+
+      // Chalkboard
+      ctx.fillStyle = "#166534";
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 10;
+      ctx.fillRect(90, 45, 420, 190);
+      ctx.strokeRect(90, 45, 420, 190);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 26px Fredoka";
+      ctx.textAlign = "center";
+      ctx.fillText("Welcome Back, Class!", 300, 115);
+      ctx.font = "20px Fredoka";
+      ctx.fillText("Math: 1 + 1 = ?", 300, 165);
+
+      // Teacher stickman
+      drawStickman(585, 265, 1.15, {
+        color: "#0f172a",
+        face: "happy",
+        leftArm: [-45, -15] // pointing at board
+      });
+
+      // Ben nodding off at desk
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(140, 310, 140, 18);
+      ctx.fillRect(160, 328, 14, 90);
+      ctx.fillRect(245, 328, 14, 90);
+
+      const nod = lt < 2.8 ? Math.sin(lt * 2.5) * 14 : -8;
+      const isAwake = lt >= 2.8;
+      drawStickman(210, 295, 0.95, {
+        face: isAwake ? "shocked" : "sleepy",
+        headBob: nod,
+        leftArm: [-18, 22],
+        rightArm: [18, 22]
+      });
+
+      if (!isAwake) {
+        ctx.fillStyle = "#475569";
+        ctx.font = "bold 28px Fredoka";
+        ctx.fillText("😴", 250, 195);
+      }
+    }
+
+    // Scene 8: Ending
+    function drawScene8(lt, p) {
+      const grad = ctx.createLinearGradient(0, 0, 0, 450);
+      grad.addColorStop(0, "#ede9fe");
+      grad.addColorStop(1, "#dbeafe");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 800, 450);
+
+      ctx.fillStyle = "#93c5fd";
+      ctx.fillRect(0, 340, 800, 110);
+
+      // Group of smiling friends laughing together
+      const bounce = Math.abs(Math.sin(lt * 6)) * 12;
+      drawStickman(260, 275 - bounce, 1.05, { color: "#0369a1", face: "happy", rightArm: [32, -15] });
+      drawStickman(400, 275 - bounce, 1.15, { color: "#1e293b", face: "happy", leftArm: [-32, -15], rightArm: [32, -15] });
+      drawStickman(540, 275 - bounce, 1.05, { color: "#7e22ce", face: "happy", leftArm: [-32, -15] });
+
+      ctx.fillStyle = "#4f46e5";
+      ctx.font = "bold 36px Fredoka";
+      ctx.textAlign = "center";
+      ctx.fillText("THE END 😄", 400, 110);
+
+      // Fade out near the end
+      if (p > 0.72) {
+        const alpha = (p - 0.72) / 0.28;
+        ctx.fillStyle = `rgba(15, 23, 42, ${alpha})`;
+        ctx.fillRect(0, 0, 800, 450);
+      }
+    }
+
+    // Initialize
+    window.addEventListener("load", () => {
+      resizeCanvas();
+      render(0);
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>
